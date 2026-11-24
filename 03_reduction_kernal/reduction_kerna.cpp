@@ -2,6 +2,8 @@
 #include <cuda.h>
 #include <cuda_runtime.h>
 
+const int ELEMENTS = 4;
+
 __global__ void reduce_kernel(
     const float *input,
     float *output,
@@ -10,16 +12,18 @@ __global__ void reduce_kernel(
     __shared__ float data[256];
 
     int tid = threadIdx.x;
-    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    int i = blockIdx.x * blockDim.x * ELEMENTS + threadIdx.x;
 
-    if (i < n)
+    float sum = 0.0f;
+    for (int j = 0; j < ELEMENTS; j++)
     {
-        data[tid] = input[i];
+        int idx = i + j * blockDim.x;
+        if (idx < n)
+        {
+            sum += input[idx];
+        }
     }
-    else
-    {
-        data[tid] = 0;
-    }
+    data[tid] = sum;
 
     __syncthreads();
 
@@ -55,7 +59,7 @@ torch::Tensor reduce_cuda(torch::Tensor input)
 
     int threads = 256;
 
-    int blocks = (n + threads - 1) / threads;
+    int blocks = (n + (threads * ELEMENTS) - 1) / (threads * ELEMENTS);
 
     auto output = torch::empty(
         {blocks},
