@@ -5,40 +5,43 @@
 __global__ void transpose_kernel(
     float *matrix,
     float *output,
-    const int n)
+    const int rows,
+    const int cols)
 {
     int col = blockDim.x * blockIdx.x + threadIdx.x;
     int row = blockDim.y * blockIdx.y + threadIdx.y;
 
-    int cols = n / blockDim.x;
-    int rows = n / blockDim.y;
-
-    float val = 0.0f;
     if (row < rows && col < cols)
     {
-        val = matrix[col * rows + row];
+        output[col * rows + row] = matrix[row * cols + col];
     }
 
-    output[row * cols + col] = val;
 }
 
 torch::Tensor transpose(torch::Tensor input)
 {
 
-    int n = input.numel();
+    int rows = input.size(0);
+    int cols = input.size(1);
+
     dim3 threads(16, 16);
     dim3 blocks(
-        (threads.x + 15) / 16,
-        (threads.y + 15) / 16);
+        (cols + threads.x - 1) / threads.x,
+        (rows + threads.y - 1) / threads.y);
 
     auto output = torch::empty(
-        {blocks},
+        {cols, rows},
         input.options());
 
     transpose_kernel<<<blocks, threads>>>(
         input.data_ptr<float>(),
         output.data_ptr<float>(),
-        n);
+        rows,
+        cols);
 
     return output;
+}
+
+PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
+    m.def("transpose", &transpose, "Naive transpose (CUDA)");
 }
