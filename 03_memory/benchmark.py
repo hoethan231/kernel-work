@@ -38,25 +38,33 @@ naive_transpose = load(
     verbose=True
 )
 
+tiled_transpose = load(
+    name="tiled_transpose",
+    sources=["tile.cu"],
+    extra_cuda_cflags=["-O3"],
+    verbose=True
+)
+
+IMPLEMENTATIONS = {
+    "naive": naive_transpose.transpose,
+    "tiled": tiled_transpose.transpose,
+    "pytorch": lambda x: x.T.contiguous()
+}
+
 x = torch.arange(
     1024 * 1024,
     dtype=torch.float32,
     device='cuda'
 ).reshape(1024, 1024)
 
-output = naive_transpose.transpose(x)
 expected = x.T.contiguous()
-
-assert torch.allclose(output, expected)
+for name, func in IMPLEMENTATIONS.items():
+    output = func(x)
+    assert torch.allclose(output, expected)
 print("Correctness check passed")
 
+
 N = [256, 512, 1024, 2048, 4096, 8192]
-
-IMPLEMENTATIONS = {
-    "naive": naive_transpose.transpose,
-    "pytorch": lambda x: x.T.contiguous()
-}
-
 times = {name: [] for name in IMPLEMENTATIONS}
 
 for n in N:
