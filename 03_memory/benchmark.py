@@ -42,12 +42,19 @@ tiled_transpose = load(
     name="tiled_transpose",
     sources=["tile.cu"],
     extra_cuda_cflags=["-O3"],
+    verbose=True)
+
+padded_transpose = load(
+    name="padded_transpose",
+    sources=["padded_tile.cu"],
+    extra_cuda_cflags=["-O3"],
     verbose=True
 )
 
 IMPLEMENTATIONS = {
     "naive": naive_transpose.transpose,
     "tiled": tiled_transpose.transpose,
+    "padded": padded_transpose.transpose,
     "pytorch": lambda x: x.T.contiguous()
 }
 
