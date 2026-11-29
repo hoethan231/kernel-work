@@ -22,11 +22,11 @@ __global__ void transpose_kernel(
     
     __syncthreads();
     
-    int out_row = blockIdx.x * blockDim.x + threadIdx.x;
-    int out_col = blockIdx.y * blockDim.y + threadIdx.y;
+    int out_row = blockIdx.x * blockDim.x + threadIdx.y;
+    int out_col = blockIdx.y * blockDim.y + threadIdx.x;
     
     if (out_row < cols && out_col < rows) {
-        output[out_row * cols + out_col] = tile[threadIdx.y][threadIdx.x];
+        output[out_row * rows + out_col] = tile[threadIdx.x][threadIdx.y];
     }
 
 }
